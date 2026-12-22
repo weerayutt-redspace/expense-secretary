@@ -1,0 +1,8 @@
+{
+  "name": "expense-secretary-th",
+  "description": "เลขาค่าใช้จ่ายภาษาไทยสำหรับ Claude",
+  "owner": { "name": "weerayutt-redspace" },
+  "plugins": [
+    { "name": "expense-secretary", "source": "./" }
+  ]
+}
