@@ -13,9 +13,11 @@ There are two separate books: `personal` (ส่วนตัว) and `company` (
 
 Run `python <skill folder>/scripts/expense.py where` (use `python3` if `python` is missing). It gives today's date in Thai time and where the ledger lives. Then pick the storage once for the chat:
 
-1. **The user has a Google Sheet for this** (they gave a link, it is in memory or their preferences, or a Drive search finds a sheet named "เลขาค่าใช้จ่าย"): read `references/google-sheets.md` and use it.
-2. **`temporary_machine` is false:** use the local ledger. It lives in the user's home folder, so every new chat on this computer sees it, including one controlled from a phone.
-3. **`temporary_machine` is true and there is no sheet:** files here disappear after the chat, so nothing would really be saved. Say so simply before recording and help them connect a sheet, following the setup in `references/google-sheets.md`. If they prefer to go on without one, record locally, and hand them a CSV at the end of each round of entries, saying that a new chat will not remember it.
+1. **An online Google Sheet, whenever there is one.** Look, in this order: `references/ledger-link.md` in this skill if that file exists, memory or the user's preferences, a link in this chat, then a Drive search for a sheet named "เลขาค่าใช้จ่าย" if a Drive tool is available. Found it → read `references/google-sheets.md` and use it without asking about storage again.
+2. **No sheet, and `temporary_machine` is false:** use the local ledger. It lives in the user's home folder, so every new chat on this computer sees it, including one controlled from a phone.
+3. **No sheet, and `temporary_machine` is true:** files here vanish after the chat, so do not record locally. Ask the usual questions about the expense, and in the same message ask them to connect the sheet once (setup in `references/google-sheets.md`). Keep what they told you as waiting, say plainly that it is not saved yet, and write it all to the sheet as soon as the link arrives. If they carry on without a sheet, keep the waiting list in the chat and remind them in half a line, not a lecture.
+
+Expenses happen every day, so this is one continuous ledger, not a file per chat. **Never send or offer a CSV or Excel file unless the user asks for one.** They will say when they want a file; an unrequested one is clutter on a phone.
 
 Stay with one storage. Entries split between two places give wrong totals.
 
@@ -86,7 +88,7 @@ python scripts/expense.py card --book both --period week
 - `--period`: today, yesterday, week (Monday to Sunday), last-week, month, last-month, year, all. Or `--from 2026-12-01 --to 2026-12-15`.
 - `--book`: personal, company, both. If they do not say which, use both: it shows each subtotal and the grand total.
 
-A normal month holds dozens to hundreds of entries. Up to 20, the card lists every one. Above that it becomes a single overview image: subtotals, spending per day, categories and the five biggest items. In that case also export the same book and period to Excel and send it with the card, so that every line is there without being asked for. If they want all entries as pictures, add `--style detail`, which makes several numbered images.
+A normal month holds dozens to hundreds of entries. Up to 20, the card lists every one. Above that it becomes a single overview image: subtotals, spending per day, categories and the five biggest items. If they then ask for every line, use `--style detail` for several numbered images, or export a file if a file is what they ask for.
 
 Send the card image so that it appears in the chat (SendUserFile with display `render`, present_files, or whatever this app offers), ready to save or forward. Above it write one or two lines with the total and anything useful, such as entries still missing a bill. Do not repeat the full list as text when the card is visible. If the image cannot be made or shown, give a table instead: วันที่ | รายละเอียด | บาท, with the total in bold. Numbers always come from the script.
 
@@ -94,7 +96,7 @@ If there is nothing in that period, just say so, without a card.
 
 To look something up ("เดือนนี้ค่ากาแฟเท่าไหร่", "มีบิลไหนยังไม่ส่ง"), use `summary`, with `--find "กาแฟ"` when a word narrows it down. Leave out `--totals-only` when you need the individual lines.
 
-## Export for printing
+## Export for printing (only when asked)
 
 ```
 python scripts/expense.py export --format xlsx --book company --period month

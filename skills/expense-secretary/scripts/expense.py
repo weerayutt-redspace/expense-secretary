@@ -701,7 +701,7 @@ def cmd_card(a):
     for p in draw_overview(groups, name, span, out) if overview else draw_cards(groups, name, span, out, a.per_page):
         print(p.resolve())
     if overview:
-        print(f"ภาพนี้เป็นภาพรวมของ {count} รายการ รายการครบทุกบรรทัดให้ส่งออก Excel ช่วงเดียวกันแนบไปด้วย")
+        print(f"ภาพนี้เป็นภาพรวมของ {count} รายการ ส่งไฟล์รายการครบเฉพาะเมื่อผู้ใช้ขอ")
 
 
 def cmd_export(a):
