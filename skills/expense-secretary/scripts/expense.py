@@ -189,9 +189,28 @@ def select(a):
     s, e, name = period(a)
     if s:
         rows = [r for r in rows if s <= r["date"] <= e]
+    pool = rows
     if a.find:
-        rows = [r for r in rows if a.find.lower() in f"{r['id']} {r['item']} {r['category']} {r['note']}".lower()]
-        name += f" ค้นหา “{a.find}”"
+        rows = [r for r in rows if a.find.lower() in
+                f"{r['id']} {r['item']} {r['category']} {r['note']}".lower()]
+        name += f" • “{a.find}”"
+    want = [w.strip() for w in (a.category or "").split(",") if w.strip()]
+    if want:
+        hit = [r for r in rows if any(w.lower() == (r["category"] or "อื่นๆ").lower() for w in want)]
+        if rows and not hit:
+            known = ", ".join(sorted({r["category"] or "อื่นๆ" for r in pool}))
+            print(f"ไม่พบหมวด {', '.join(want)} ในช่วงนี้ หมวดที่มีคือ: {known}", file=sys.stderr)
+        rows = hit
+        name += f" • หมวด {', '.join(want)}"
+    if a.evidence:
+        rows = [r for r in rows if (receipt_label(r) == "มี") == (a.evidence == "yes")]
+        name += " • มีหลักฐาน" if a.evidence == "yes" else " • ยังไม่มีหลักฐาน"
+    if a.min:
+        rows = [r for r in rows if r["amount"] >= parse_amount(a.min)]
+        name += f" • ตั้งแต่ {money(parse_amount(a.min))}"
+    if a.max:
+        rows = [r for r in rows if r["amount"] <= parse_amount(a.max)]
+        name += f" • ไม่เกิน {money(parse_amount(a.max))}"
     rows.sort(key=lambda r: r["date"])
     span = "ทุกรายการ" if not s else thai_date(s) if s == e else f"{thai_date(s)} – {thai_date(e)}"
     books = list(BOOKS) if a.book == "both" else [a.book]
@@ -260,6 +279,12 @@ class Pen:
             if c not in UPPER | TONE | LOWER:
                 x += f.getlength(c)
 
+    def fit(self, d, x, y, s, size, limit, fill):
+        # Shrink before cutting: the dates at the end say what the total covers.
+        while size > 19 and self.width(s, size) > limit:
+            size -= 1
+        self.text(d, x, y, self.wrap(s, size, limit, 1)[0], size, fill)
+
     def wrap(self, s, size, limit, lines=2):
         # Clusters keep a vowel or tone mark on the same line as its consonant.
         parts = re.findall(r"[เแโใไ]?[^ัิ-ฺ็-๎ะาำ][ัิ-ฺ็-๎ะาำ]*|.", self.safe(s))
@@ -296,7 +321,7 @@ def draw_overview(groups, name, span, out):
     d = pen.Draw.Draw(img)
     d.rectangle((0, 0, W, 330), fill=main)
     pen.text(d, M, 38, "ค่าใช้จ่าย" + ("ส่วนตัว + บริษัท" if both else BOOKS[next(iter(groups))]), 40, "white", True)
-    pen.text(d, M, 100, f"{name} • {span}", 29, "#E5E7EB")
+    pen.fit(d, M, 100, f"{name} • {span}", 29, W - 2 * M, "#E5E7EB")
     pen.text(d, M, 165, "ยอดรวม", 29, "#E5E7EB")
     pen.text(d, W - M, 178, f"{len(every)} รายการ", 29, "#E5E7EB", align="right")
     pen.text(d, M, 205, f"{money(total(every))} บาท", 68, "white", True)
@@ -409,7 +434,7 @@ def draw_cards(groups, name, span, out, per_page):
         d.rectangle((0, 0, W, 330), fill=main)
         pen.text(d, M, 38, title, 40, "white", True)
         suffix = f"  ({no}/{len(pages)})" if len(pages) > 1 else ""
-        pen.text(d, M, 100, f"{name} • {span}{suffix}", 29, "#E5E7EB")
+        pen.fit(d, M, 100, f"{name} • {span}{suffix}", 29, W - 2 * M, "#E5E7EB")
         pen.text(d, M, 165, "ยอดรวม", 29, "#E5E7EB")
         pen.text(d, W - M, 178, f"{len(every)} รายการ", 29, "#E5E7EB", align="right")
         pen.text(d, M, 205, f"{money(total(every))} บาท", 68, "white", True)
@@ -474,7 +499,7 @@ def export_csv(groups, name, span, out):
     out.parent.mkdir(parents=True, exist_ok=True)
     with open(out, "w", encoding="utf-8-sig", newline="") as f:
         w = csv.writer(f)
-        w.writerow([HEAD[0], "สมุด"] + HEAD[1:])
+        w.writerow([HEAD[0], "สมุด", "วันที่", "รายละเอียด", "หมวด"] + HEAD[4:])
         n = 0
         for b, rows in groups.items():
             for r in rows:
@@ -487,7 +512,35 @@ def export_csv(groups, name, span, out):
         w.writerow(["", "", "", "ยอดรวมทั้งหมด", "", "", "", total([r for g in groups.values() for r in g])])
 
 
-def export_xlsx(groups, name, span, out):
+def split(groups, field):
+    """[(title, book, rows)]: one section per value, and per book where both have it."""
+    if not field or field == "book":
+        return [(BOOKS[b], b, rows) for b, rows in groups.items()]
+
+    def key(r):
+        return r["date"].isoformat()[:7 if field == "month" else 10] if field in ("month", "day") else r["category"] or "อื่นๆ"
+
+    values = sorted({key(r) for rows in groups.values() for r in rows})
+    out = []
+    for v in values:
+        parts = [(b, [r for r in rows if key(r) == v]) for b, rows in groups.items()]
+        parts = [(b, rows) for b, rows in parts if rows]
+        label = f"{MONTHS[int(v[5:]) - 1]} {int(v[:4]) + 543}" if field == "month" else \
+            thai_date(date.fromisoformat(v)) if field == "day" else v
+        out += [(f"{label} ({BOOKS[b]})" if len(parts) > 1 else label, b, rows) for b, rows in parts]
+    return out
+
+
+def tab_name(title, used):
+    base = re.sub(r"[\[\]:*?/\\']", "-", title).strip()[:28] or "-"
+    name, n = base, 2
+    while name.lower() in used:
+        name, n = f"{base[:25]} {n}", n + 1
+    used.add(name.lower())
+    return name
+
+
+def export_xlsx(sections, name, span, out):
     try:
         from openpyxl import Workbook
         from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
@@ -514,10 +567,12 @@ def export_xlsx(groups, name, span, out):
         ws.oddFooter.center.text = "หน้า &P / &N"
 
     refs = []
-    for b, rows in groups.items():
-        ws = wb.create_sheet(BOOKS[b])
+    used = {"สรุปรวม"}
+    for title, b, rows in sections:
+        tab = tab_name(title, used)
+        ws = wb.create_sheet(tab)
         page(ws, [7, 13, 34, 15, 10, 20, 17])
-        ws["A1"], ws["A2"] = f"รายการค่าใช้จ่าย{BOOKS[b]}", f"{name}: {span}"
+        ws["A1"], ws["A2"] = "รายการค่าใช้จ่าย" + (BOOKS[b] if title == BOOKS[b] else f"{BOOKS[b]}: {title}"), f"{name}: {span}"
         ws["A1"].font, ws["A2"].font = font(size=16, bold=True), font(color="6B7280")
         for c, h in enumerate(HEAD, 1):
             x = ws.cell(4, c, h)
@@ -554,8 +609,8 @@ def export_xlsx(groups, name, span, out):
                 ws.cell(end + 5, col, "วันที่ ........../........../..........").font = font()
         ws.freeze_panes, ws.print_title_rows = "A5", "4:4"
         ws.print_area = f"A1:G{end + (5 if b == 'company' else 0)}"
-        refs.append((BOOKS[b], f"'{BOOKS[b]}'!G{end}"))
-    if len(groups) > 1:
+        refs.append((title, f"'{tab}'!G{end}"))
+    if len(sections) > 1:
         ws = wb.create_sheet("สรุปรวม", 0)
         page(ws, [30, 22])
         ws["A1"], ws["A2"] = "สรุปค่าใช้จ่าย", f"{name}: {span}"
@@ -742,10 +797,32 @@ def cmd_shrink(a):
 
 def cmd_export(a):
     groups, name, span = select(a)
-    out = Path(a.out) if a.out else home() / "output" / f"expenses-{now():%Y%m%d-%H%M%S}.{a.format}"
-    (export_xlsx if a.format == "xlsx" else export_csv)(groups, name, span, out)
-    print(out.resolve())
-    print(f"{sum(map(len, groups.values()))} รายการ รวม {money(total([r for g in groups.values() for r in g]))} บาท")
+    if not any(groups.values()):
+        raise UserError("ไม่มีรายการตามที่เลือก จึงไม่ได้สร้างไฟล์")
+    sections = split(groups, a.split_by)
+    stamp = f"expenses-{now():%Y%m%d-%H%M%S}"
+    if a.separate_files:
+        if not a.split_by:
+            raise UserError("--separate-files ต้องใช้คู่กับ --split-by")
+        folder, used = Path(a.out) if a.out else home() / "output" / stamp, set()
+        jobs = [(folder / f"{re.sub(r'[<>|\"]', '-', tab_name(t, used))}.{a.format}", [(t, b, rows)])
+                for t, b, rows in sections]
+    else:
+        if a.format == "csv" and a.split_by not in (None, "book"):
+            raise UserError("CSV มีหลายแท็บไม่ได้ ให้ใช้ xlsx หรือเพิ่ม --separate-files")
+        jobs = [(Path(a.out) if a.out else home() / "output" / f"{stamp}.{a.format}", sections)]
+    for out, part in jobs:
+        if a.format == "xlsx":
+            export_xlsx(part, name, span, out)
+        else:
+            by_book = {}
+            for _, b, rows in part:
+                by_book.setdefault(b, []).extend(rows)
+            export_csv(by_book, name, span, out)
+        rows = [r for _, _, part_rows in part for r in part_rows]
+        print(f"{out.resolve()} | {len(rows)} รายการ | {money(total(rows))} บาท")
+        for t, b, part_rows in part if len(part) > 1 else []:
+            print(f"  {t}: {len(part_rows)} รายการ {money(total(part_rows))} บาท")
 
 
 def main():
@@ -790,6 +867,10 @@ def main():
         p.add_argument("--to", dest="end")
         p.add_argument("--rows", help="JSON จาก Google Sheets แทนสมุดในเครื่อง")
         p.add_argument("--find", help="เฉพาะรายการที่มีคำนี้ในรายละเอียด หมวด หมายเหตุ หรือรหัส")
+        p.add_argument("--category", help="หลายหมวดคั่นด้วย ,")
+        p.add_argument("--evidence", choices=["yes", "missing"])
+        p.add_argument("--min")
+        p.add_argument("--max")
         if c == "summary":
             p.add_argument("--totals-only", action="store_true", help="ไม่พิมพ์ทีละรายการ")
         else:
@@ -799,6 +880,8 @@ def main():
             p.add_argument("--per-page", type=int, default=15)
         if c == "export":
             p.add_argument("--format", choices=["xlsx", "csv"], required=True)
+            p.add_argument("--split-by", choices=["book", "category", "day", "month"], help="แยกชีตในไฟล์ตามค่านี้")
+            p.add_argument("--separate-files", action="store_true", help="แยกเป็นคนละไฟล์แทนแยกชีต")
         p.set_defaults(f=f)
     p = sub.add_parser("shrink", help="ย่อรูปบิลสำหรับเก็บใน Drive")
     p.add_argument("image")

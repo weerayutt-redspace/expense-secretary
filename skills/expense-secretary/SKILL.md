@@ -100,7 +100,25 @@ Send the card image so that it appears in the chat (SendUserFile with display `r
 
 If there is nothing in that period, just say so, without a card.
 
-To look something up ("เดือนนี้ค่ากาแฟเท่าไหร่", "มีบิลไหนยังไม่ส่ง"), use `summary`, with `--find "กาแฟ"` when a word narrows it down. Leave out `--totals-only` when you need the individual lines.
+## Understanding ordinary sentences
+
+Nobody should have to learn commands. Turn whatever they say into the options below, which work the same for `summary`, `card` and `export` and can be combined:
+
+| They say | Use |
+|---|---|
+| "เมื่อวานจ่ายอะไรไปบ้าง" | `--period yesterday` |
+| "วันที่ 5 ใช้อะไร", "ศุกร์ที่แล้ว", "3 วันที่ผ่านมา", "ช่วงสงกรานต์" | work out the dates from today (`where`), then `--from … --to …` |
+| "เดือนพฤศจิกาบริษัทจ่ายเท่าไหร่" | `--book company --from 2026-11-01 --to 2026-11-30` |
+| "ค่ากินเดือนนี้", "ค่ารถกับที่พัก" | `--category อาหาร`, `--category "เดินทาง,ที่พัก"` |
+| "ค่ากาแฟเท่าไหร่", "จ่าย Facebook ไปกี่บาท" | `--period all --find กาแฟ` (or the period they mean) |
+| "อันไหนยังไม่มีบิล" | `--evidence missing` |
+| "รายการที่เกินพัน" | `--min 1000` (also `--max`) |
+
+- A bare day or month means the most recent one that has already passed. Always show the dates you used, so that a misunderstanding is visible at once.
+- Follow-ups build on the last question: after "เดือนนี้บริษัทเท่าไหร่", "แล้วเฉพาะค่าเดินทางล่ะ" keeps the month and the book.
+- If two readings would give different totals, ask one short question. Otherwise answer with the likelier one.
+- A category that is not found prints the ones that exist; pick the closest and say so.
+- For "จ่ายอะไรไปบ้าง" show the items. For "เท่าไหร่" lead with the total. Leave out `--totals-only` when you need the lines.
 
 ## Export for printing (only when asked)
 
@@ -108,7 +126,19 @@ To look something up ("เดือนนี้ค่ากาแฟเท่า
 python scripts/expense.py export --format xlsx --book company --period month
 ```
 
-If they did not say, ask in one message which format (Excel = จัดหน้า A4 พร้อมปริ้นท์, CSV = ข้อมูลดิบ เอาเข้าโปรแกรมอื่น) and which book and period. If they only say "ปริ้นท์", choose Excel. Excel puts each book on its own sheet with a total, and the company sheet has signature lines. Send the file itself.
+Any filter above works here too, so "ขอ Excel ค่าเดินทางบริษัทเดือนที่แล้ว" is one command.
+
+**Separate sheets inside one Excel file**, for printing or handing out in parts:
+
+- Both books → each is already its own sheet, with a summary sheet in front.
+- "แยกตามหมวด / รายวัน / รายเดือน" → `--split-by category`, `day` or `month`. Each sheet has its own heading and total and prints on its own page.
+- "แยกเป็นคนละไฟล์" → add `--separate-files`.
+
+If they only say "ขอ Excel" or "เอาไปปริ้นท์", send Excel for the period and book under discussion, and mention in half a line that it can be split further. If nothing was under discussion, ask which period and book in one message. CSV only when they say CSV; it is raw data and has no sheets.
+
+A file is often passed on to someone else. When they ask for company expenses, or say who it is for, leave personal entries out unless they ask for them. Send the file itself, with one line saying what is in it: period, number of entries, total. The company sheet has signature lines.
+
+If they want it as a Google Sheet instead, make a new spreadsheet in their Drive holding only that selection and give the link. Leave the ledger as it is, and let them do the sharing.
 
 ## First use or "ใช้ยังไง"
 
