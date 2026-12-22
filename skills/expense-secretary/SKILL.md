@@ -13,9 +13,11 @@ There are two separate books: `personal` (ส่วนตัว) and `company` (
 
 Run `python <skill folder>/scripts/expense.py where` (use `python3` if `python` is missing). It gives today's date in Thai time and where the ledger lives. Then pick the storage once for the chat:
 
-1. **The user's online ledger in Google Sheets. This is the normal choice.** Read `references/google-sheets.md`, find their existing ledger, and use it without asking about storage again. If there is none and the Google connectors are available, offer to create it for them: one yes is all it should take.
-2. **No Google connector, and `temporary_machine` is false:** if this computer already has entries (`entries` above 0) or the user prefers it, use the local ledger, which every new chat on this computer sees. Otherwise offer to connect Google first, since that also works on their phone.
-3. **No Google connector, and `temporary_machine` is true:** files here vanish after the chat, so do not record locally. Ask the usual questions about the expense, and in the same message ask them to connect Google once. Keep what they told you as waiting, say plainly that it is not saved yet, and write it all as soon as the ledger exists. If they carry on without it, keep the waiting list in the chat and remind them in half a line, not a lecture.
+1. **The user's online ledger in Google Sheets. This is the normal choice.** Read `references/google-sheets.md`, find their existing ledger, and use it without asking about storage again. None yet → create it straight away as described there. No question is needed: they asked you to keep their records, and it is a private file in their own Drive. Tell them that you made it.
+2. **Google is not connected:** connecting comes first, before any other question, so that nothing is ever collected without a place to keep it. Follow "Connecting for the first time" in `references/google-sheets.md`.
+3. **They cannot or will not connect Google:** if `temporary_machine` is false, use the local ledger, which every new chat on this computer sees. If it is true, files here vanish after the chat, so do not record locally: keep the entries as a waiting list in the chat, say plainly that they are not saved, and remind them in half a line, not a lecture.
+
+If this computer's local ledger already has entries (`entries` above 0) and there is no online one, keep using the local one and offer once to move everything online.
 
 Every person has their own ledger in their own account. Never write to, or total from, a ledger that belongs to someone else.
 
@@ -59,6 +61,8 @@ Confirm every save from the script's output, never from memory:
 > **ค่าข้าว 500.00 บาท**
 > 22 ธ.ค. 2569 • ส่วนตัว • อาหาร • ไม่มีบิล
 > วันนี้ส่วนตัวรวม 500.00 บาทค่ะ
+
+**If saving fails** (an error, a refused permission, a lost connection), check whether the row arrived before trying again, because a blind retry can record it twice. If it still fails, say that it is not saved and repeat the full entry in the chat, so that they can send it again later. Never report a save that you have not read back.
 
 ## Editing or deleting: two confirmations
 

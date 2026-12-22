@@ -12,24 +12,36 @@ Tool names differ between apps. Where tools are loaded on demand, search for the
 1. If a link is already known (`references/ledger-link.md`, memory, preferences or this chat), use it.
 2. Otherwise search Drive: `title contains 'เลขาค่าใช้จ่าย' and mimeType = 'application/vnd.google-apps.spreadsheet'` (this connector says `title`, not `name`). Ignore trashed files.
 3. Use only a file **owned by this user**. A file with the same name that someone shared with them is another person's ledger: do not read it for totals or write to it, unless the user says it is a shared book and gives its link.
-4. One match → check that it has the tabs and headers below, then carry on without mentioning storage. Several → show their links and ask which. None → first use.
+4. One match → check that it has the tabs and headers below, then carry on without mentioning storage. Several → show their links and ask which. None → "Creating the ledger".
 
-## First use: create it for them
+## Connecting for the first time
 
-Ask one friendly question together with the usual ones about the expense, for example: "ครั้งแรกใช่ไหมคะ ให้สร้างสมุดค่าใช้จ่ายใน Google Drive ของคุณเลยไหมคะ" After a yes:
+Only the user can approve access to their Google account, so make that the only thing they have to do:
 
-1. Drive `create_file` with the title `เลขาค่าใช้จ่าย` and `contentMimeType: "application/vnd.google-apps.spreadsheet"`. Search first, always. A second ledger would split the user's totals.
+1. If a connector-suggestion tool exists, use it to show the Connect buttons for **Google Drive** and **Google Sheets** together. Otherwise point them to Connectors in Claude's settings. A connector that is connected but switched off in this chat is turned on from the + menu.
+2. Send one short message with it, for example:
+   > สวัสดีค่ะ ครั้งแรกขอเชื่อม Google ก่อนนะคะ จะได้เก็บให้ถาวร ข้อมูลอยู่ใน Google ของคุณเอง
+   > 1. กดเชื่อม **Google Drive**
+   > 2. กดเชื่อม **Google Sheets** (ใช้บัญชี Google เดียวกัน)
+   > เสร็จแล้วพิมพ์ "ต่อ" ได้เลยค่ะ ที่เหลือจัดการให้เอง ✨
+   > ค่าข้าว 500 บาท จำไว้ให้ในแชทนี้แล้ว แต่ยังไม่ได้บันทึกนะคะ
+3. When they come back, look for the tools again. Then open or create the ledger, and carry on with the waiting expense and its remaining questions. They should not have to type the expense again.
+4. Still missing → a new chat may be needed before the tools show up. Say so, and give them the entry as one line to paste there.
+
+Sheets connected but Drive refused: they can create a blank sheet (sheets.new), name it `เลขาค่าใช้จ่าย`, and paste the link. Tell them that without Drive, new chats may ask for the link again and images cannot be stored.
+
+## Creating the ledger
+
+A second ledger would split the user's totals, and Drive search can lag behind a file made a few minutes ago. So before creating, also look through the recent files list for the same name. If the user or your memory says they have used this before, ask for the link instead of creating.
+
+1. Drive `create_file` with the title `เลขาค่าใช้จ่าย` and `contentMimeType: "application/vnd.google-apps.spreadsheet"`.
 2. With one Sheets batch update: rename the first tab (sheetId 0) to `ส่วนตัว`, add a tab `บริษัท`, freeze row 1, make it bold, and format columns A to I as TEXT except E (number `#,##0.00`). Do this **before** writing data. The connector parses input the way the Sheets screen does, so otherwise dates turn into a local format and 03/12 becomes ambiguous.
 3. Write the header in both tabs:
    `ID | วันที่ | รายละเอียด | หมวด | จำนวนเงิน | หลักฐาน | หมายเหตุ | บันทึกเมื่อ | รูปบิล`
 4. Write any waiting entries, read them back, and give the link once: "สร้างสมุดให้แล้วค่ะ ต่อไปทุกแชทจะลงเล่มนี้"
 5. Save the link to memory if this app has memory. Leave the file private. Never share it for them.
 
-**A connector is missing.** If a connector-suggestion tool exists, show its Connect button; otherwise tell them to connect it in Claude's connector settings. Ask for both in one go.
-- Sheets but no Drive: they can create a blank sheet (sheets.new), name it `เลขาค่าใช้จ่าย`, and paste the link. Tell them that without Drive, new chats may ask for the link again and images cannot be stored.
-- Neither: keep the entries waiting, as SKILL.md describes.
-
-If an existing sheet holds other data, leave those tabs alone and add ours beside them. If an older ledger has no `รูปบิล` header, add it in I1.
+If Sheets fails after the file was created, finish that same file on the next try rather than making another. If an existing sheet holds other data, leave those tabs alone and add ours beside them. If an older ledger has no `รูปบิล` header, add it in I1.
 
 ## Recording
 
