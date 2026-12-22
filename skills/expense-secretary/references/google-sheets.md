@@ -28,6 +28,13 @@ Only the user can approve access to their Google account, so make that the only 
 3. When they come back, look for the tools again. Then open or create the ledger, and carry on with the waiting expense and its remaining questions. They should not have to type the expense again.
 4. Still missing → a new chat may be needed before the tools show up. Say so, and give them the entry as one line to paste there.
 
+**Sheets says "not found" for a file that Drive can see.** The two connectors are signed in to different Google accounts. This is common when Sheets was connected long ago, and reconnecting often picks the old account again without asking. Do not create another ledger. Get the owner's address from the Drive result and give these steps, which are known to work:
+> สมุดอยู่ในบัญชี <อีเมลเจ้าของ> แต่ Google Sheets เชื่อมไว้กับอีกบัญชีค่ะ แก้ครั้งเดียวจบ
+> 1. เปิด claude.ai ในหน้าต่างไม่ระบุตัวตน (Incognito) แล้วล็อกอินบัญชี Claude เดิม
+> 2. Settings → Connectors → Google Sheets กด Disconnect ก่อน แล้วค่อย Connect
+> 3. ล็อกอิน Google ด้วย <อีเมลเจ้าของ> และติ๊กสิทธิ์ให้ครบ
+> เสร็จแล้วพิมพ์ "ต่อ" ค่ะ
+
 Sheets connected but Drive refused: they can create a blank sheet (sheets.new), name it `เลขาค่าใช้จ่าย`, and paste the link. Tell them that without Drive, new chats may ask for the link again and images cannot be stored.
 
 ## Creating the ledger
