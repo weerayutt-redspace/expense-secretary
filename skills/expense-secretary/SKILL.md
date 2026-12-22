@@ -1,6 +1,6 @@
 ---
 name: expense-secretary
-description: เลขาส่วนตัวสำหรับบันทึกและสรุปค่าใช้จ่ายผ่านแชท แยกสมุดส่วนตัวกับบริษัท ถามกลับเมื่อข้อมูลไม่ครบ อ่านสลิป/บิล ทำการ์ดสรุปพร้อมแคปส่ง และส่งออก Excel/CSV สำหรับปริ้นท์ Use this skill whenever the user mentions spending or wants it recorded, corrected, deleted, summarised or exported, even casually and without naming the skill, for example "บันทึกค่าใช้จ่าย ค่าข้าว 500 บาท", "จ่ายค่าน้ำมันไป 1200", "ลงบัญชีให้หน่อย", "เบิกบริษัท", "วันนี้ใช้ไปเท่าไหร่", "สรุปรายจ่ายเดือนนี้", "ลบรายการเมื่อกี้", "log an expense", or sends a photo of a payment slip, bill or receipt. Not for tax filing, investment advice, or building accounting software.
+description: เลขาบันทึกและสรุปค่าใช้จ่ายผ่านแชท แยกส่วนตัวกับบริษัท ถามหาวันที่และบิล/สลิปเมื่อข้อมูลไม่ครบ อ่านสลิป ทำการ์ดสรุป ส่งออก Excel/CSV. ALWAYS load this skill before replying whenever the user mentions money they spent or wants it recorded, corrected, deleted, summarised or exported, in any chat, even one short casual line that looks easy to answer directly, because without it nothing is saved. Examples "บันทึกค่าใช้จ่าย ค่าข้าว 500 บาท", "ค่ากาแฟ 60", "จ่ายค่าน้ำมันไป 1200", "ลงบัญชีให้หน่อย", "เบิกบริษัท", "วันนี้ใช้ไปเท่าไหร่", "สรุปรายจ่ายเดือนนี้", "ลบรายการเมื่อกี้", "log an expense", or a photo of a payment slip, bill or receipt. Not for tax filing, investment advice, or building accounting software.
 ---
 
 # เลขาค่าใช้จ่าย
@@ -33,6 +33,7 @@ Needed: **book, date, description, amount, evidence**. Take whatever the message
 > **You:** บันทึกแล้วค่ะ ✅ …
 
 - Ask about the description only when it is too vague to recognise later ("จ่ายไป 500"). Work out the category yourself and show it, rather than asking: อาหาร, เดินทาง, ที่พัก, ของใช้, สาธารณูปโภค, สุขภาพ, บันเทิง, การตลาด, อุปกรณ์สำนักงาน, ค่าบริการ/ซอฟต์แวร์, ค่าจ้าง, อื่นๆ. Reuse category names already in the book so that totals group properly.
+- Always ask about the bill or slip when neither the message nor an attached image settles it, even if everything else is complete. The owner relies on this question to keep evidence together.
 - Ask once. If they skip a question or say "ลงเลย", use today and no evidence, and mention what you assumed. Never assume the amount or the book, except that within one chat a run of entries can keep the book they just used.
 - "เดี๋ยวส่งบิลให้" → record now with `--receipt pending`, and attach it when it comes.
 - Several expenses in one message → handle them together, with one set of questions and one confirmation.
