@@ -1,6 +1,6 @@
 {
   "name": "expense-secretary",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "เลขาบันทึกค่าใช้จ่ายผ่านแชท แยกส่วนตัวกับบริษัท สรุปเป็นการ์ดภาพ ส่งออก Excel/CSV",
   "author": { "name": "weerayutt-redspace" }
 }

@@ -5,6 +5,7 @@ Run with -h, or `<command> -h`, for options. Only `card` needs Pillow and only
 `export --format xlsx` needs openpyxl; everything else is standard library.
 """
 import argparse
+import base64
 import csv
 import json
 import os
@@ -704,6 +705,41 @@ def cmd_card(a):
         print(f"ภาพนี้เป็นภาพรวมของ {count} รายการ ส่งไฟล์รายการครบเฉพาะเมื่อผู้ใช้ขอ")
 
 
+def cmd_shrink(a):
+    """Readable copy small enough to pass through a connector call."""
+    try:
+        from PIL import Image, ImageOps
+    except ImportError:
+        raise UserError("ย่อรูปไม่ได้เพราะไม่มี Pillow (pip install pillow)")
+    import io
+    try:
+        img = ImageOps.exif_transpose(Image.open(a.image))
+        img.load()
+    except (OSError, ValueError) as e:
+        raise UserError(f"เปิดรูปไม่ได้ (ใช้ได้กับ JPG, PNG, WebP): {e}")
+    img = ImageOps.autocontrast(ImageOps.grayscale(img.convert("RGB")), cutoff=1)
+    data = None
+    for width in (900, 760, 640, 540, 460, 380):
+        w = min(width, img.width)
+        # Long receipts must not lose their width, so only the width is limited.
+        small = img.resize((w, max(1, round(img.height * w / img.width))), Image.Resampling.LANCZOS)
+        for quality in (45, 30, 18):
+            buf = io.BytesIO()
+            small.save(buf, "WEBP", quality=quality, method=6)
+            if buf.tell() <= a.max_kb * 1024:
+                data = buf.getvalue()
+                break
+        if data:
+            break
+    if not data:
+        raise UserError(f"ย่อให้เล็กกว่า {a.max_kb} KB แล้วยังอ่านออกไม่ได้ ให้ผู้ใช้เก็บรูปต้นฉบับใน Drive เอง")
+    out = Path(a.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(data)
+    print(f"{out.resolve()} | {small.width}x{small.height} | {len(data)} bytes")
+    print(base64.b64encode(data).decode())
+
+
 def cmd_export(a):
     groups, name, span = select(a)
     out = Path(a.out) if a.out else home() / "output" / f"expenses-{now():%Y%m%d-%H%M%S}.{a.format}"
@@ -764,6 +800,11 @@ def main():
         if c == "export":
             p.add_argument("--format", choices=["xlsx", "csv"], required=True)
         p.set_defaults(f=f)
+    p = sub.add_parser("shrink", help="ย่อรูปบิลสำหรับเก็บใน Drive")
+    p.add_argument("image")
+    p.add_argument("--out", required=True)
+    p.add_argument("--max-kb", type=float, default=8)
+    p.set_defaults(f=cmd_shrink)
     a = ap.parse_args()
     try:
         a.f(a)
